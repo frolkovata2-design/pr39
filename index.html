@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AR Strict Mode</title>
+    <script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.2/dist/mindar-image-aframe.prod.js"></script>
+    <style>
+        body { margin: 0; overflow: hidden; background: black; }
+        
+        #overlay { 
+            position: fixed; inset: 0; z-index: 999; 
+            background: rgba(0,0,0,0.9); 
+            display: flex; align-items: center; justify-content: center; 
+            flex-direction: column; 
+        }
+        #btn { 
+            padding: 20px 40px; 
+            border: 2px solid #00ff7f; 
+            color: #00ff7f; 
+            background: transparent; 
+            font-family: monospace; 
+            font-size: 18px;
+            font-weight: bold; 
+            cursor: pointer; 
+            text-transform: uppercase; 
+        }
+        #btn:hover { background: #00ff7f; color: black; }
+    </style>
+</head>
+<body>
+    <div id="overlay">
+        <button id="btn">START AR</button>
+        <p style="color:#666; font-family:monospace; margin-top:10px; font-size:12px;">Strict Tracking Mode</p>
+    </div>
+
+    <a-scene mindar-image="imageTargetSrc: ./targets.mind; missTolerance: 0; warmupTolerance: 5; filterMinCF: 1; filterBeta: 10000;" 
+             color-space="sRGB" 
+             renderer="colorManagement: true, physicallyCorrectLights" 
+             vr-mode-ui="enabled: false" 
+             device-orientation-permission-ui="enabled: false">
+        
+        <a-assets>
+            <video id="vid" src="./video.mp4" loop="true" playsinline webkit-playsinline muted crossorigin="anonymous"></video>
+        </a-assets>
+
+        <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+        <a-entity mindar-image-target="targetIndex: 0" id="target">
+            <a-video src="#vid" position="0 0 0" height="1" width="1"></a-video>
+        </a-entity>
+
+    </a-scene>
+
+    <script>
+        const vid = document.getElementById('vid');
+        const btn = document.getElementById('btn');
+        const target = document.getElementById('target');
+        
+        // Кнопка старта (для iPhone обязательно)
+        btn.onclick = () => {
+            document.getElementById('overlay').style.display = 'none';
+            vid.play(); 
+            vid.pause(); // Разблокируем аудио-контекст
+        };
+
+        // Как только MindAR видит картинку
+        target.addEventListener("targetFound", () => {
+            console.log("Found");
+            vid.play();
+        });
+
+        // Как только MindAR теряет картинку (мгновенно из-за missTolerance: 0)
+        target.addEventListener("targetLost", () => {
+            console.log("Lost");
+            vid.pause();
+            // Можно добавить vid.currentTime = 0; если хочешь, чтобы видео начиналось сначала каждый раз
+        });
+    </script>
+</body>
+</html>
